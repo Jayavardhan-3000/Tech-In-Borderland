@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TECH IN BORDERLAND — Round 5</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --gold: #c9a84c;
+  --gold-light: #f0d080;
+  --gold-dim: #5a4818;
+  --red: #9b1c1c;
+  --red-bright: #e02020;
+  --cream: #f5ead8;
+  --bg-felt: #0d1a0f;
+  --card-back: #1a0a0a;
+  --card-face: #fdf6e8;
+  --text-light: #e8d5b0;
+  --text-dim: #7a6040;
+  --shadow-gold: 0 0 30px rgba(201,168,76,0.45), 0 0 60px rgba(201,168,76,0.15);
+  --shadow-red: 0 0 30px rgba(155,28,28,0.6), 0 0 60px rgba(155,28,28,0.2);
+}
+
+html, body { min-height:100vh; overflow-x:hidden; cursor:default; }
+
+body {
+  background:
+    radial-gradient(ellipse 130% 90% at 50% 50%, #1c301e 0%, #0d1a0f 55%, #060d07 100%);
+  color: var(--text-light);
+  font-family: 'IM Fell English', serif;
+}
+
+/* felt texture */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Ccircle cx='1' cy='1' r='0.5' fill='rgba(255,255,255,0.012)'/%3E%3Ccircle cx='3' cy='3' r='0.5' fill='rgba(255,255,255,0.012)'/%3E%3C/svg%3E");
+}
+
+/* gold frame */
+.frame { position:fixed; inset:14px; border:1px solid var(--gold-dim); pointer-events:none; z-index:5; }
+.frame::before { content:''; position:absolute; inset:5px; border:1px solid rgba(201,168,76,0.12); }
+.fc { position:fixed; width:44px; height:44px; z-index:6; pointer-events:none; }
+.fc-tl { top:14px; left:14px; border-top:2px solid var(--gold); border-left:2px solid var(--gold); }
+.fc-tr { top:14px; right:14px; border-top:2px solid var(--gold); border-right:2px solid var(--gold); }
+.fc-bl { bottom:14px; left:14px; border-bottom:2px solid var(--gold); border-left:2px solid var(--gold); }
+.fc-br { bottom:14px; right:14px; border-bottom:2px solid var(--gold); border-right:2px solid var(--gold); }
+
+/* ── TIMEOUT FLASH ── */
+.timeout-overlay { display:none; position:fixed; inset:0; background:rgba(155,28,28,0.22); z-index:999; pointer-events:none; animation:tFlash 0.5s ease; }
+@keyframes tFlash { 0%{opacity:1} 100%{opacity:0} }
+
+#app { position:relative; z-index:10; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:28px 20px 40px; }
+
+/* ── HEADER ── */
+.header { text-align:center; margin-bottom:8px; width:100%; }
+.round-eyebrow { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:6px; color:var(--gold-dim); text-transform:uppercase; margin-bottom:8px; }
+.event-title {
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(20px,4vw,40px);
+  font-weight:700; letter-spacing:5px; color:var(--gold);
+  text-shadow: var(--shadow-gold);
+  margin-bottom:4px;
+}
+.round-label { font-family:'Cinzel',serif; font-size:clamp(10px,1.4vw,13px); letter-spacing:8px; color:var(--text-dim); text-transform:uppercase; }
+
+.ornament { display:flex; align-items:center; justify-content:center; gap:14px; margin:12px auto; max-width:500px; }
+.ornament::before,.ornament::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold-dim)); }
+.ornament::after { background:linear-gradient(90deg,var(--gold-dim),transparent); }
+.ornament span { color:var(--gold); font-size:15px; }
+
+/* ── SCREENS ── */
+.screen { display:none; width:100%; max-width:880px; flex-direction:column; align-items:center; }
+.screen.active { display:flex; animation:fadeUp 0.45s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+
+/* ══════════════════════════════
+   SCREEN 1 — CARD PICK
+══════════════════════════════ */
+.pick-intro { font-style:italic; font-size:clamp(13px,1.8vw,17px); color:var(--text-dim); text-align:center; line-height:1.7; margin-bottom:36px; }
+
+.cards-row {
+  display:flex; gap:clamp(18px,4vw,50px);
+  align-items:flex-end; justify-content:center;
+  perspective:1400px; margin-bottom:32px;
+}
+
+.playing-card {
+  width:clamp(120px,17vw,190px);
+  height:clamp(180px,25.5vw,285px);
+  position:relative; cursor:pointer;
+  transform-style:preserve-3d;
+  transition:transform 0.22s ease;
+}
+.playing-card.center { transform:translateY(-18px); }
+.playing-card:hover:not(.picked) { transform:translateY(-10px) scale(1.04); }
+.playing-card.center:hover:not(.picked) { transform:translateY(-26px) scale(1.04); }
+.playing-card.picked { pointer-events:none; }
+
+/* flip */
+.card-flip { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform 0.9s cubic-bezier(0.4,0,0.2,1); }
+.card-flip.flipped { transform:rotateY(180deg); }
+
+.card-back, .card-front { position:absolute; inset:0; backface-visibility:hidden; border-radius:10px; overflow:hidden; }
+
+/* back */
+.card-back {
+  background:var(--card-back);
+  border:2px solid var(--gold-dim);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 14px 44px rgba(0,0,0,0.75), inset 0 0 40px rgba(0,0,0,0.4);
+}
+.cbp { /* card back pattern */
+  position:absolute; inset:8px; border-radius:5px;
+  border:1px solid rgba(201,168,76,0.22);
+  background:
+    repeating-linear-gradient(45deg, rgba(201,168,76,0.035) 0,rgba(201,168,76,0.035) 1px, transparent 1px, transparent 9px),
+    repeating-linear-gradient(-45deg,rgba(201,168,76,0.035) 0,rgba(201,168,76,0.035) 1px, transparent 1px, transparent 9px);
+}
+.cb-center { position:relative; z-index:1; text-align:center; }
+.cb-sym { display:block; font-size:clamp(26px,4.5vw,42px); margin-bottom:5px; filter:drop-shadow(0 0 6px rgba(201,168,76,0.4)); }
+.cb-lbl { display:none; }
+
+/* front */
+.card-front {
+  transform:rotateY(180deg);
+  background:var(--card-face);
+  border:2px solid var(--gold);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  box-shadow:var(--shadow-gold), 0 14px 44px rgba(0,0,0,0.7);
+  padding:14px 10px; position:relative;
+}
+.card-front::before {
+  content:''; position:absolute; inset:8px;
+  border:1px solid rgba(155,28,28,0.22); border-radius:3px; pointer-events:none;
+}
+.cc { position:absolute; display:flex; flex-direction:column; align-items:center; line-height:1; }
+.cc-tl { top:12px; left:11px; }
+.cc-br { bottom:12px; right:11px; transform:rotate(180deg); }
+.cc-suit { font-size:clamp(13px,2vw,17px); color:var(--red-bright); line-height:1; }
+.card-center-suit {
+  font-size:clamp(56px,10vw,90px); color:var(--red-bright); line-height:1;
+  text-shadow:0 2px 20px rgba(155,28,28,0.3);
+  margin-bottom:8px;
+}
+.card-numeral {
+  font-family:'Cinzel',serif; font-size:clamp(8px,1.1vw,11px);
+  font-weight:700; letter-spacing:6px; color:rgba(155,28,28,0.4);
+}
+
+/* reveal message */
+.reveal-msg { display:none; text-align:center; animation:fadeUp 0.55s ease; }
+.reveal-msg.show { display:block; }
+.rm-top { font-style:italic; font-size:clamp(13px,1.9vw,18px); color:var(--text-dim); margin-bottom:6px; }
+.rm-main { font-family:'Cinzel Decorative',serif; font-size:clamp(24px,4.5vw,44px); color:var(--red-bright); text-shadow:var(--shadow-red); letter-spacing:4px; margin-bottom:5px; }
+.rm-sub { font-style:italic; font-size:clamp(12px,1.6vw,16px); color:var(--text-dim); margin-bottom:26px; }
+
+.proceed-btn {
+  font-family:'Cinzel',serif; font-size:12px; font-weight:700; letter-spacing:5px; text-transform:uppercase;
+  padding:14px 44px; background:transparent; border:1px solid var(--gold); color:var(--gold); cursor:pointer;
+  transition:all 0.3s; clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+}
+.proceed-btn:hover { background:var(--gold); color:#0b0705; box-shadow:var(--shadow-gold); }
+
+/* ══════════════════════════════
+   SCREEN 2 — NUMBER GRID
+══════════════════════════════ */
+.grid-top { font-family:'Cinzel',serif; font-size:clamp(10px,1.3vw,12px); letter-spacing:6px; color:var(--text-dim); text-align:center; text-transform:uppercase; margin-bottom:26px; }
+
+.number-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; width:100%; max-width:660px; margin:0 auto 18px; }
+@media(max-width:540px){ .number-grid{ grid-template-columns:repeat(5,1fr); } }
+
+.num-btn {
+  aspect-ratio:1; background:rgba(8,6,3,0.8); border:1px solid var(--gold-dim);
+  color:var(--gold); font-family:'Cinzel',serif; font-size:clamp(12px,2vw,18px); font-weight:700;
+  cursor:pointer; position:relative; overflow:hidden; transition:all 0.2s;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+.num-btn::before { content:''; position:absolute; inset:0; background:radial-gradient(circle at center,rgba(201,168,76,0.1),transparent 70%); opacity:0; transition:opacity 0.2s; }
+.num-btn:hover:not(.used) { border-color:var(--gold-light); color:var(--gold-light); box-shadow:0 0 22px rgba(201,168,76,0.3); transform:scale(1.08); z-index:2; }
+.num-btn:hover:not(.used)::before { opacity:1; }
+.num-btn.used { border-color:#181310; background:#0605040a; color:#201a10; cursor:not-allowed; opacity:0.2; transform:scale(0.92); transition:all 0.5s; }
+
+.score-bar { font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:4px; color:var(--text-dim); text-align:center; }
+.score-bar span { color:var(--gold); font-size:16px; }
+
+/* ══════════════════════════════
+   SCREEN 3 — QUESTION
+══════════════════════════════ */
+.q-wrap { width:100%; max-width:700px; margin:0 auto; }
+
+.q-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+
+.q-num-badge { font-family:'Cinzel Decorative',serif; font-size:36px; font-weight:700; color:var(--gold); text-shadow:var(--shadow-gold); line-height:1; }
+.q-num-badge small { display:block; font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:4px; color:var(--text-dim); font-weight:400; }
+
+/* timer ring */
+.timer-ring { position:relative; width:76px; height:76px; flex-shrink:0; }
+.timer-ring svg { transform:rotate(-90deg); position:absolute; inset:0; }
+.tr-bg  { fill:none; stroke:rgba(201,168,76,0.1); stroke-width:5; }
+.tr-arc { fill:none; stroke-width:5; stroke-linecap:round; stroke-dasharray:213.6; stroke-dashoffset:0; transition:stroke-dashoffset 1s linear,stroke 0.35s; }
+.timer-num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Cinzel',serif; font-size:21px; font-weight:900; color:var(--gold); }
+
+.q-diff { font-family:'Cinzel',serif; font-size:11px; letter-spacing:3px; padding:5px 13px; border:1px solid var(--gold-dim); color:var(--gold-dim); text-transform:uppercase; }
+.q-diff.easy   { border-color:#2a6040; color:#4aaa78; }
+.q-diff.medium { border-color:#6b5520; color:var(--gold); }
+.q-diff.hard   { border-color:var(--red); color:var(--red-bright); }
+
+.q-card {
+  background:rgba(7,5,2,0.88); border:1px solid var(--gold-dim);
+  padding:30px 34px; margin-bottom:16px; position:relative;
+}
+.q-card::before { content:'✦'; position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#0d1a0f; padding:0 10px; color:var(--gold-dim); font-size:13px; }
+.q-section-tag { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:4px; color:var(--text-dim); text-transform:uppercase; margin-bottom:12px; }
+.q-text { font-family:'IM Fell English',serif; font-size:clamp(17px,2.7vw,25px); color:var(--cream); line-height:1.55; }
+
+.reveal-btn {
+  width:100%; padding:15px; background:transparent; border:1px solid var(--red); color:var(--red-bright);
+  font-family:'Cinzel',serif; font-size:12px; letter-spacing:5px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.3s; margin-bottom:12px;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.reveal-btn:hover { background:var(--red); color:var(--cream); box-shadow:var(--shadow-red); }
+
+.answer-box { display:none; background:rgba(20,6,6,0.9); border:1px solid rgba(155,28,28,0.45); padding:20px 26px; margin-bottom:12px; animation:fadeUp 0.35s ease; }
+.answer-box.show { display:block; }
+.ans-label { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:4px; color:var(--red); margin-bottom:8px; }
+.ans-text { font-family:'Cinzel',serif; font-size:clamp(17px,2.4vw,23px); font-weight:700; color:var(--cream); text-shadow:0 0 18px rgba(245,234,216,0.25); }
+
+.back-btn {
+  width:100%; padding:13px; background:transparent; border:1px solid rgba(201,168,76,0.18); color:var(--text-dim);
+  font-family:'Cinzel',serif; font-size:11px; letter-spacing:4px; text-transform:uppercase; cursor:pointer; transition:all 0.3s;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.back-btn:hover { border-color:var(--gold-dim); color:var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="frame"></div>
+<div class="fc fc-tl"></div><div class="fc fc-tr"></div>
+<div class="fc fc-bl"></div><div class="fc fc-br"></div>
+<div class="timeout-overlay" id="toOverlay"></div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="round-eyebrow">◆ &nbsp; Tech in Borderland &nbsp; · &nbsp; Round V &nbsp; ◆</div>
+    <h1 class="event-title">The Face Cards</h1>
+    <div class="round-label">Choose Your Fate</div>
+    <div class="ornament"><span>♦</span></div>
+  </div>
+
+  <!-- ══ SCREEN 1: PICK ══ -->
+  <div class="screen active" id="screen-pick">
+    <p class="pick-intro">
+      Three face cards rest upon the table.<br>
+      Select one. The audience watches. Only one will be revealed.
+    </p>
+
+    <div class="cards-row">
+
+      <!-- CARD I -->
+      <div class="playing-card" id="card-king" onclick="pickCard('king')">
+        <div class="card-flip" id="flip-king">
+          <div class="card-back">
+            <div class="cbp"></div>
+            <div class="cb-center">
+              <span class="cb-sym">♠</span>
+            </div>
+          </div>
+          <div class="card-front">
+            <div class="cc cc-tl"><span class="cc-suit">★</span></div>
+            <div class="card-center-suit">★</div>
+            <div class="card-numeral">· · ·</div>
+            <div class="cc cc-br"><span class="cc-suit">★</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD II (center) -->
+      <div class="playing-card center" id="card-joker" onclick="pickCard('joker')">
+        <div class="card-flip" id="flip-joker">
+          <div class="card-back">
+            <div class="cbp"></div>
+            <div class="cb-center">
+              <span class="cb-sym">♦</span>
+            </div>
+          </div>
+          <div class="card-front">
+            <div class="cc cc-tl"><span class="cc-suit">★</span></div>
+            <div class="card-center-suit">★</div>
+            <div class="card-numeral">· · ·</div>
+            <div class="cc cc-br"><span class="cc-suit">★</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD III -->
+      <div class="playing-card" id="card-queen" onclick="pickCard('queen')">
+        <div class="card-flip" id="flip-queen">
+          <div class="card-back">
+            <div class="cbp"></div>
+            <div class="cb-center">
+              <span class="cb-sym">♥</span>
+            </div>
+          </div>
+          <div class="card-front">
+            <div class="cc cc-tl"><span class="cc-suit">★</span></div>
+            <div class="card-center-suit">★</div>
+            <div class="card-numeral">· · ·</div>
+            <div class="cc cc-br"><span class="cc-suit">★</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /cards-row -->
+
+    <div class="reveal-msg" id="revealMsg">
+      <div class="rm-top">You have chosen...</div>
+      <div class="rm-main">☆ &nbsp; JOKER &nbsp; ☆</div>
+      <div class="rm-sub">You chose JOKER.</div>
+      <button class="proceed-btn" onclick="proceedToGrid()">Enter the Round &nbsp;◆</button>
+    </div>
+
+  </div>
+
+  <!-- ══ SCREEN 2: GRID ══ -->
+  <div class="screen" id="screen-grid">
+    <div class="grid-top">◆ &nbsp; Select a Card Number &nbsp; ◆</div>
+    <div class="number-grid" id="numberGrid"></div>
+    <div class="score-bar">Answered &nbsp;<span id="answeredCount">0</span>&nbsp;/ 30</div>
+  </div>
+
+  <!-- ══ SCREEN 3: QUESTION ══ -->
+  <div class="screen" id="screen-question">
+    <div class="q-wrap">
+      <div class="q-top">
+        <div class="q-num-badge">
+          <small>Card No.</small>
+          <span id="qNumber">—</span>
+        </div>
+        <div class="timer-ring">
+          <svg viewBox="0 0 80 80" width="80" height="80">
+            <circle class="tr-bg" cx="40" cy="40" r="34"/>
+            <circle class="tr-arc" id="timerArc" cx="40" cy="40" r="34" stroke="#c9a84c"/>
+          </svg>
+          <div class="timer-num" id="timerNum">30</div>
+        </div>
+        <div class="q-diff easy" id="qDiff">Easy</div>
+      </div>
+
+      <div class="q-card">
+        <div class="q-section-tag" id="qSection">Section</div>
+        <div class="q-text" id="qText">Loading question...</div>
+      </div>
+
+      <button class="reveal-btn" id="revealBtn" onclick="revealAnswer()">✦ &nbsp; Reveal Answer &nbsp; ✦</button>
+
+      <div class="answer-box" id="answerBox">
+        <div class="ans-label">// The Answer</div>
+        <div class="ans-text" id="answerText"></div>
+      </div>
+
+      <button class="back-btn" id="backBtn" onclick="backToGrid()" style="display:none">← Return to the Table</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════
+//  DATA
+// ═══════════════════════
+const allQ = [
+  {s:"Tech Abbreviations",        d:"easy",   q:"What does CPU stand for?",                                                                                       a:"Central Processing Unit"},
+  {s:"Tech Abbreviations",        d:"easy",   q:"What does HTTP stand for?",                                                                                      a:"HyperText Transfer Protocol"},
+  {s:"Tech Abbreviations",        d:"medium", q:"What does IDE stand for in programming?",                                                                        a:"Integrated Development Environment"},
+  {s:"Tech Abbreviations",        d:"medium", q:"What does OOP stand for?",                                                                                       a:"Object-Oriented Programming"},
+  {s:"Tech Abbreviations",        d:"hard",   q:"What does JSON stand for?",                                                                                      a:"JavaScript Object Notation"},
+  {s:"Tech Abbreviations",        d:"hard",   q:"What does SSD stand for?",                                                                                       a:"Solid State Drive"},
+  {s:"Tech Giants & Innovations", d:"easy",   q:"Which company developed the Android operating system?",                                                          a:"Google"},
+  {s:"Tech Giants & Innovations", d:"easy",   q:"Which company developed the Windows operating system?",                                                          a:"Microsoft"},
+  {s:"Tech Giants & Innovations", d:"medium", q:"Which company created the Chrome web browser?",                                                                  a:"Google"},
+  {s:"Tech Giants & Innovations", d:"medium", q:"Which company owns Instagram?",                                                                                  a:"Meta"},
+  {s:"Tech Giants & Innovations", d:"hard",   q:"Which company developed the TensorFlow machine learning framework?",                                             a:"Google"},
+  {s:"Tech Giants & Innovations", d:"hard",   q:"Which company developed the CUDA platform used for GPU computing?",                                              a:"NVIDIA"},
+  {s:"Programming & CS",          d:"easy",   q:"Which programming language is widely used for AI and machine learning?",                                         a:"Python"},
+  {s:"Programming & CS",          d:"easy",   q:"Which programming language is mainly used to add interactivity to websites?",                                    a:"JavaScript"},
+  {s:"Programming & CS",          d:"medium", q:"Which data structure follows the LIFO principle?",                                                               a:"Stack"},
+  {s:"Programming & CS",          d:"medium", q:"Which sorting algorithm repeatedly swaps adjacent elements if they are in the wrong order?",                     a:"Bubble Sort"},
+  {s:"Programming & CS",          d:"hard",   q:"Which data structure is commonly used to implement priority queues?",                                            a:"Heap"},
+  {s:"Programming & CS",          d:"hard",   q:"Which algorithm is commonly used to find the shortest path in a weighted graph?",                                a:"Dijkstra's Algorithm"},
+  {s:"Tech Entertainment",        d:"easy",   q:"Which movie features a hacker named Neo?",                                                                       a:"The Matrix"},
+  {s:"Tech Entertainment",        d:"easy",   q:"Which company developed the PlayStation gaming console?",                                                        a:"Sony"},
+  {s:"Tech Entertainment",        d:"medium", q:"Which company developed the Xbox gaming console?",                                                               a:"Microsoft"},
+  {s:"Tech Entertainment",        d:"medium", q:"Which programming language was used to develop the game Minecraft?",                                             a:"Java"},
+  {s:"Tech Entertainment",        d:"hard",   q:"Which company runs the Steam gaming platform?",                                                                  a:"Valve"},
+  {s:"Tech Entertainment",        d:"hard",   q:"Which company developed the Unreal Engine used in many modern games?",                                           a:"Epic Games"},
+  {s:"Tech Fun Facts & AI",       d:"easy",   q:"What does WWW stand for?",                                                                                      a:"World Wide Web"},
+  {s:"Tech Fun Facts & AI",       d:"easy",   q:"What does GPU stand for?",                                                                                      a:"Graphics Processing Unit"},
+  {s:"Tech Fun Facts & AI",       d:"medium", q:"What type of AI technology powers voice assistants like Siri and Alexa?",                                       a:"Natural Language Processing (NLP)"},
+  {s:"Tech Fun Facts & AI",       d:"medium", q:"What field of AI focuses on enabling computers to interpret and understand visual information from images or videos?", a:"Computer Vision"},
+  {s:"Tech Fun Facts & AI",       d:"hard",   q:"Which AI technique is used when a model learns by receiving rewards or penalties for actions?",                  a:"Reinforcement Learning"},
+  {s:"Tech Fun Facts & AI",       d:"hard",   q:"What type of neural network architecture is widely used for image recognition tasks?",                           a:"Convolutional Neural Network (CNN)"},
+];
+
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+const shuffled = shuffle(allQ);
+const used = new Set();
+let answered = 0, timer = null;
+const CIRC = 213.6;
+
+// ── PICK CARD ──
+let picked = false;
+function pickCard(which) {
+  if (picked) return;
+  picked = true;
+  document.querySelectorAll('.playing-card').forEach(c=>c.classList.add('picked'));
+  document.getElementById('flip-'+which).classList.add('flipped');
+  setTimeout(() => document.getElementById('revealMsg').classList.add('show'), 950);
+}
+
+function proceedToGrid() {
+  buildGrid();
+  showScreen('screen-grid');
+}
+
+// ── GRID ──
+function buildGrid() {
+  const g = document.getElementById('numberGrid');
+  g.innerHTML = '';
+  for (let i=1;i<=30;i++) {
+    const b = document.createElement('button');
+    b.className = 'num-btn' + (used.has(i) ? ' used' : '');
+    b.id = 'btn-'+i;
+    b.textContent = i;
+    b.addEventListener('click', ()=>selectNum(i));
+    g.appendChild(b);
+  }
+}
+
+// ── SELECT ──
+function selectNum(n) {
+  if (used.has(n)) return;
+  const q = shuffled[n-1];
+  document.getElementById('qNumber').textContent = n;
+  document.getElementById('qSection').textContent = '◆  ' + q.s.toUpperCase();
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('answerText').textContent = q.a;
+  const d = document.getElementById('qDiff');
+  d.textContent = q.d.charAt(0).toUpperCase()+q.d.slice(1);
+  d.className = 'q-diff '+q.d;
+  document.getElementById('answerBox').classList.remove('show');
+  document.getElementById('revealBtn').style.display = 'block';
+  document.getElementById('backBtn').style.display = 'none';
+  showScreen('screen-question');
+  startTimer(n);
+}
+
+// ── TIMER ──
+function startTimer(n) {
+  clearInterval(timer);
+  let s = 30;
+  updateTimerUI(s);
+  timer = setInterval(()=>{
+    s--;
+    updateTimerUI(s);
+    if (s<=0) {
+      clearInterval(timer);
+      markUsed(n);
+      const ov=document.getElementById('toOverlay');
+      ov.style.display='block';
+      setTimeout(()=>{ov.style.display='none';},500);
+      setTimeout(()=>backToGrid(),620);
+    }
+  },1000);
+}
+
+function updateTimerUI(s) {
+  const arc=document.getElementById('timerArc'), num=document.getElementById('timerNum');
+  arc.style.strokeDashoffset = CIRC*(1-s/30);
+  num.textContent = s;
+  if(s>15){arc.style.stroke='#c9a84c';num.style.color='#c9a84c';}
+  else if(s>8){arc.style.stroke='#d08020';num.style.color='#d08020';}
+  else{arc.style.stroke='#e02020';num.style.color='#e02020';}
+}
+
+// ── REVEAL / BACK ──
+function revealAnswer() {
+  clearInterval(timer);
+  const n = parseInt(document.getElementById('qNumber').textContent);
+  markUsed(n);
+  document.getElementById('answerBox').classList.add('show');
+  document.getElementById('revealBtn').style.display='none';
+  document.getElementById('backBtn').style.display='block';
+}
+
+function backToGrid() {
+  clearInterval(timer);
+  buildGrid();
+  showScreen('screen-grid');
+}
+
+function markUsed(n) {
+  if(used.has(n))return;
+  used.add(n); answered++;
+  document.getElementById('answeredCount').textContent=answered;
+  const b=document.getElementById('btn-'+n);
+  if(b)b.classList.add('used');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
